@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-12-01 **1.0.10**
+    - The image carries the models that the installed release loads by default: the build reads `DEFAULT_EMBEDDINGS_LOCAL_MODEL` and `DEFAULT_RERANKER_LOCAL_MODEL` from the release, so the reranker `hindsight-ai/hs-rerank-1` of release 1.3.0 is in the image and the service starts without internet access again; the two models were named in the Dockerfile before, and the reranker `ms-marco-MiniLM-L-6-v2` no longer matched
+
 - 2026-12-01 **1.0.9**
     - The control plane of release 1.3.0 builds below a base path again: upstream's middleware now lists the matchers `/api/:path*` and the page pattern in an array, and the patch adds `/` to that array, so the bare base path still redirects to the login
     - The browser tests install `pytest-playwright[base-url]`, whose `base_url` fixture replaces the fallback that pytest 9.2 turns into an error under `-W error`

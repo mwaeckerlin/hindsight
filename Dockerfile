@@ -42,11 +42,13 @@ RUN --mount=type=cache,id=/home/somebody/.cache/uv,target=/root/.cache/uv \
 # starts, and no text leaves the host to be embedded. The two public models
 # need no token; without one the Hub prints a warning about rate limits,
 # which the build does not want as output, and a token has no place in the
-# image.
+# image. The two models are the defaults of the installed release, so a release
+# that changes a default cannot leave the image without the model it loads.
 RUN HF_HUB_VERBOSITY=error HF_HUB_DISABLE_PROGRESS_BARS=1 /opt/hindsight/venv/bin/python -c "\
 from sentence_transformers import SentenceTransformer, CrossEncoder; \
-SentenceTransformer('BAAI/bge-small-en-v1.5'); \
-CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')"
+from hindsight_api.config import DEFAULT_EMBEDDINGS_LOCAL_MODEL, DEFAULT_RERANKER_LOCAL_MODEL; \
+SentenceTransformer(DEFAULT_EMBEDDINGS_LOCAL_MODEL); \
+CrossEncoder(DEFAULT_RERANKER_LOCAL_MODEL)"
 COPY bin /opt/hindsight/bin
 RUN /opt/hindsight/venv/bin/python -m compileall -q /opt/hindsight/bin
 # pg0 unpacks PostgreSQL only when it starts, so the build starts and stops it

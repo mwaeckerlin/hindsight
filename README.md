@@ -100,7 +100,7 @@ npm test
 
 ## Licence
 
-The MIT licence in [LICENSE](LICENSE) covers the files of this repository. Hindsight itself is MIT licensed as well; the models it ships keep their own licences (bge-small-en-v1.5 MIT, ms-marco-MiniLM-L-6-v2 Apache-2.0).
+The MIT licence in [LICENSE](LICENSE) covers the files of this repository. Hindsight itself is MIT licensed as well; the models it ships keep their own licences (bge-small-en-v1.5 MIT, hs-rerank-1 MIT).
 
 [mwaeckerlin/hindsight]: https://hub.docker.com/r/mwaeckerlin/hindsight "get the image from docker hub"
 [Hindsight]: https://github.com/vectorize-io/hindsight
