@@ -8,6 +8,7 @@
 # Usage: tests/run-e2e.sh   (after `npm run build`)
 
 set -uo pipefail
+source "$(dirname "$0")/owned.sh"
 cd "$(dirname "$0")/e2e"
 
 export HINDSIGHT_E2E_TENANT_KEY="e2e-tenant-key-of-the-test-stack"
@@ -20,15 +21,9 @@ FAIL=0
 export E2E_OWNER="hindsight-e2e-$$-$(date +%s)"
 export COMPOSE_PROJECT_NAME="${E2E_OWNER}" E2E_PROXY_IMAGE="${E2E_OWNER}-proxy" E2E_BROWSER_IMAGE="${E2E_OWNER}-browser" E2E_CHECK_IMAGE="${E2E_OWNER}-check" E2E_APP_IMAGE="${E2E_OWNER}-app" E2E_CONTROL_PLANE_IMAGE="${E2E_OWNER}-control-plane"
 
-# no container of the project carries another owner label; a failed listing
-# proves nothing, so it counts as not owned and the resources stay
-owned() {
-    local listing
-    listing=$(docker ps -a --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" --format '{{.Label "hindsight.e2e-owner"}}') || return 1
-    [[ -z "${listing}" ]] && return 0
-    grep -q -v -x "${E2E_OWNER}" <<< "${listing}"
-    [[ $? -eq 1 ]]
-}
+# every container of the project carries this run's owner; a failed listing and a
+# container without an owner count as not owned, and the resources stay
+owned() { owned_by hindsight.e2e-owner "${E2E_OWNER}"; }
 cleanup() {
     owned || { echo "the project ${COMPOSE_PROJECT_NAME} holds a container of another owner and stays"; return 1; }
     "${COMPOSE[@]}" down -v --remove-orphans > /dev/null 2>&1
