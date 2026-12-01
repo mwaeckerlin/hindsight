@@ -1,5 +1,9 @@
 # Changelog
 
+- 2026-12-01 **1.0.9**
+    - The control plane of release 1.3.0 builds below a base path again: upstream's middleware now lists the matchers `/api/:path*` and the page pattern in an array, and the patch adds `/` to that array, so the bare base path still redirects to the login
+    - The browser tests install `pytest-playwright[base-url]`, whose `base_url` fixture replaces the fallback that pytest 9.2 turns into an error under `-W error`
+
 - 2026-12-01 **1.0.8**
     - The end-to-end run keeps its stack when it cannot read the owner labels of the containers: a failed listing no longer counts as «no foreign container»
     - The browser image of the end-to-end test installs `libatomic1`, which Playwright's driver needs and `python:slim` no longer carries, so the image builds again on both architectures

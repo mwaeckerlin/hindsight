@@ -10,8 +10,8 @@
  * them in upstream's own withBasePath (src/lib/base-path.ts).
  *
  * It also patches src/middleware.ts: Next.js puts the base path in front of the
- * matcher of the middleware, and upstream's matcher "/((?!_next…).*)" then
- * matches every path below /hindsight/ but not /hindsight itself, so the bare
+ * matcher of the middleware, and upstream's matchers "/api/:path*" and
+ * "/((?!_next…).*)" then match every path below /hindsight/ but not /hindsight itself, so the bare
  * base path got a 404 instead of the redirect to the login (measured on
  * 2026-10-27 with release 1.1.0: /hindsight 404 without a middleware rewrite,
  * /hindsight/login 200 with one). The matcher "/" adds the base path itself.
@@ -34,9 +34,8 @@ const REPLACEMENTS = [
   ['manifest: "/manifest.json",', 'manifest: withBasePath("/manifest.json"),'],
 ]
 const MIDDLEWARE = path.join('src', 'middleware.ts')
-const MATCHER = String.raw`"/((?!_next|_vercel|.*\\.(?:png|jpe?g|gif|svg|webp|ico|css|js|map|woff2?|ttf|eot|txt|xml|json)$).*)"`
 const MIDDLEWARE_REPLACEMENTS = [
-  [`matcher:\n    ${MATCHER},\n`, `matcher: [\n    "/",\n    ${MATCHER},\n  ],\n`],
+  ['matcher: [\n    "/api/:path*",\n', 'matcher: [\n    "/",\n    "/api/:path*",\n'],
 ]
 
 const checkBasePath = value => {

@@ -9,15 +9,14 @@ const {checkBasePath, patchLayout, patchMiddleware} = require('./prepare-base-pa
 
 const LAYOUT = fs.readFileSync(path.join(__dirname, 'fixtures', 'layout.tsx'), 'utf8')
 const MIDDLEWARE = fs.readFileSync(path.join(__dirname, 'fixtures', 'middleware.ts'), 'utf8')
-const MATCHER = String.raw`"/((?!_next|_vercel|.*\\.(?:png|jpe?g|gif|svg|webp|ico|css|js|map|woff2?|ttf|eot|txt|xml|json)$).*)"`
 
 test('the middleware also runs for the bare base path, which leads to the login', () => {
   const patched = patchMiddleware(MIDDLEWARE)
-  assert.ok(patched.includes(`matcher: [\n    "/",\n    ${MATCHER},\n  ],\n`), patched.slice(-600))
+  assert.ok(patched.includes('matcher: [\n    "/",\n    "/api/:path*",\n    "/((?!_next|'), patched.slice(-600))
 })
 
 test('a middleware upstream changed stops the build and names the line', () => {
-  assert.throws(() => patchMiddleware(MIDDLEWARE.replace('matcher:\n', 'matcher: \n')), /middleware\.ts carries .* 0 times instead of once/)
+  assert.throws(() => patchMiddleware(MIDDLEWARE.replace('matcher: [\n', 'matcher: \n[\n')), /middleware\.ts carries .* 0 times instead of once/)
   assert.throws(() => patchMiddleware(patchMiddleware(MIDDLEWARE)), /0 times instead of once/)
 })
 
