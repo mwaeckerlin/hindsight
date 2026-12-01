@@ -1,10 +1,18 @@
 # End-to-end stack of tests/run-e2e.sh. The network is internal: hindsight
 # reaches nothing outside the stack, which proves that it starts and embeds
 # without downloading anything. The keys are test values of this stack only.
-name: hindsight-e2e
+# tests/run-e2e.sh names the compose project, the images of the proxy, the
+# browser and the check, and the owner label of each run.
+
+# the machine queue attributes the containers to the run that started them, and
+# tests/run-e2e.sh removes only a stack whose containers carry its owner
+x-labels: &labels
+  claude.machine-run: ${PACTA_LOCK_HOLDER_MACHINE:-}
+  hindsight.e2e-owner: ${E2E_OWNER:?run the stack through tests/run-e2e.sh}
 
 services:
   hindsight:
+    labels: *labels
     image: mwaeckerlin/hindsight
     environment:
       HINDSIGHT_API_WORKER_ID: hindsight
@@ -23,6 +31,7 @@ services:
 
   # the same image without a key: it runs open, for a network isolated otherwise
   hindsight-open:
+    labels: *labels
     image: mwaeckerlin/hindsight
     environment:
       HINDSIGHT_API_WORKER_ID: hindsight-open
@@ -33,6 +42,7 @@ services:
 
   # the web interface in front of the service with the key, behind its own login
   control-plane:
+    labels: *labels
     image: mwaeckerlin/hindsight:control-plane
     environment:
       HINDSIGHT_CP_DATAPLANE_API_URL: http://hindsight:8888
@@ -46,6 +56,7 @@ services:
 
   # the web interface without a login, in front of the open service
   control-plane-open:
+    labels: *labels
     image: mwaeckerlin/hindsight:control-plane
     environment:
       HINDSIGHT_CP_DATAPLANE_API_URL: http://hindsight-open:8888
@@ -54,6 +65,7 @@ services:
 
   # the web interface below the base path the image is built for, behind its login
   control-plane-base-path:
+    labels: *labels
     image: mwaeckerlin/hindsight:control-plane
     environment:
       HINDSIGHT_BASE_PATH: /hindsight
@@ -68,16 +80,18 @@ services:
 
   # Traefik with the route of the deployment: PathPrefix(`/hindsight`), no StripPrefix
   proxy:
+    labels: *labels
     build: proxy
-    image: mwaeckerlin/hindsight-e2e-proxy
+    image: ${E2E_PROXY_IMAGE:?run the stack through tests/run-e2e.sh}
     user: "65534:65534"
     networks:
       - e2e
 
   # Chromium through the proxy below /hindsight, and at the root without a base path
   browser:
+    labels: *labels
     build: browser
-    image: mwaeckerlin/hindsight-e2e-browser
+    image: ${E2E_BROWSER_IMAGE:?run the stack through tests/run-e2e.sh}
     environment:
       PROXY_URL: http://proxy:8080
       PREFIX: /hindsight
@@ -87,8 +101,9 @@ services:
       - e2e
 
   check:
+    labels: *labels
     build: .
-    image: mwaeckerlin/hindsight-e2e-check
+    image: ${E2E_CHECK_IMAGE:?run the stack through tests/run-e2e.sh}
     environment:
       HINDSIGHT_URL: http://hindsight:8888
       HINDSIGHT_TEST_KEY: e2e-tenant-key-of-the-test-stack

@@ -1,4 +1,9 @@
-- 2026-10-27 **1.0.6**
+# Changelog
+
+- 2026-12-01 **1.0.7**
+    - Each end-to-end run owns its compose project, its images of the proxy, the browser and the check and an owner label, removes only containers that carry its owner, and labels its containers for the machine queue, so a second checkout or a concurrent run keeps its containers, volumes and images
+
+- 2026-12-01 **1.0.6**
     - The README separates agent access, the control plane and administration, with separate Compose and Swarm instructions for secrets.
     - The documentation states which runtime tools are present and where the startup program reads secret values.
 
