@@ -1,4 +1,6 @@
-# Changelog
+- 2026-10-27 **1.0.6**
+    - The README separates agent access, the control plane and administration, with separate Compose and Swarm instructions for secrets.
+    - The documentation states which runtime tools are present and where the startup program reads secret values.
 
 - 2026-10-27 **1.0.5**
     - The control plane serves below a base path such as `/hindsight`, with every page, asset and API call under it, behind a reverse proxy that leaves the path as it is; without a base path it serves at the root as before

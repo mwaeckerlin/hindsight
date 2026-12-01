@@ -1,22 +1,14 @@
-# Hindsight Docker Image
+# Hindsight
 
-[mwaeckerlin/hindsight] runs [Hindsight], the agent memory server of vectorize.io, as one container: the API with one MCP endpoint per memory bank, the local embedding and reranking models, and the embedded PostgreSQL with pgvector. Agents such as Hermes, OpenClaw and OpenCode store and recall memories in it; a shared bank lets them share what they learned.
+[mwaeckerlin/hindsight] runs [Hindsight], the agent memory server from vectorize.io. Hermes, OpenClaw and OpenCode can store and recall memories through its API or a bank-specific MCP endpoint. Agents connected to the same bank share those memories.
 
-The models are part of the image, so the container downloads nothing when it starts and no text leaves the host to be embedded. The keys come as Docker secrets and never stand in the environment of the stack.
+The API image includes embedding and reranking models, plus PostgreSQL with pgvector. It downloads no model at startup and computes embeddings locally. Docker secrets supply the keys without putting their values in the stack configuration.
 
 All features are listed in [FEATURES.md](FEATURES.md), all tests in [TESTS.md](TESTS.md).
 
-The image is built on [mwaeckerlin/ubuntu-very-base] and ships on [mwaeckerlin/ubuntu-scratch]: PyTorch, which the local models need, exists for glibc only, so the Alpine bases of the family cannot carry it.
+The image builds on [mwaeckerlin/ubuntu-very-base] and runs on [mwaeckerlin/ubuntu-scratch]. Its local models use PyTorch and require glibc.
 
-## Usage
-
-```bash
-printf '%s' "$TENANT_KEY" | docker secret create hindsight_tenant_key -
-printf '%s' "$LITELLM_KEY" | docker secret create hindsight_llm_key -
-printf '%s' "$CP_ACCESS_KEY" | docker secret create hindsight_cp_access_key -
-```
-
-With Docker Compose, [docker-compose.yml](docker-compose.yml) starts the API and the control plane with these secrets: `npm start`.
+## Agent access
 
 With a tenant key, every request to the API and to the MCP endpoints carries `Authorization: Bearer <tenant key>`; `/health` answers without a key.
 
@@ -24,9 +16,25 @@ With a tenant key, every request to the API and to the MCP endpoints carries `Au
 - **MCP:** `http://<service>:8888/mcp/<bank>/`, one endpoint per memory bank
 - **Health:** `http://<service>:8888/health`
 
-### Control Plane
+## Control plane
 
 The second image `mwaeckerlin/hindsight:control-plane` is the web interface of Hindsight: on port 9999 an operator browses the memory banks, their memories, documents and entities, and runs recall and reflect by hand. It runs the control plane as upstream publishes it, on the headless [mwaeckerlin/nodejs], and carries no shell. [docker-compose.yml](docker-compose.yml) starts it beside the API.
+
+## Administration
+
+### Installation
+
+The [Compose stack](docker-compose.yml) starts the API and control plane with `npm start`. It reads its Docker secret values from `HINDSIGHT_TENANT_KEY`, `HINDSIGHT_LLM_KEY` and `HINDSIGHT_CP_ACCESS_KEY` in the operator's environment. Configure the LLM address and model for the endpoint the deployment uses.
+
+For a Swarm deployment, create the secrets from your own keys:
+
+```bash
+printf '%s' "$TENANT_KEY" | docker secret create hindsight_tenant_key -
+printf '%s' "$LITELLM_KEY" | docker secret create hindsight_llm_key -
+printf '%s' "$CP_ACCESS_KEY" | docker secret create hindsight_cp_access_key -
+```
+
+### Control plane settings
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -37,7 +45,7 @@ The second image `mwaeckerlin/hindsight:control-plane` is the web interface of H
 
 As with the API, the start reads every `HINDSIGHT_CP_*_FILE` into `HINDSIGHT_CP_*`, and a variable set both ways, a missing or an empty file stops the start with an error that names it.
 
-#### Base Path
+#### Base path
 
 With `HINDSIGHT_BASE_PATH=/hindsight`, the control plane serves its pages, assets and API below `/hindsight`, and every URL the page requests stays below it. A reverse proxy routes the prefix to port 9999 and leaves the path as it is, such as Traefik with ``PathPrefix(`/hindsight`)`` and no `StripPrefix`.
 
@@ -49,9 +57,7 @@ docker build --target control-plane --build-arg HINDSIGHT_BASE_PATH=/memory -t h
 
 The build takes the source of the release tag of the published control plane, builds it with upstream's `NEXT_PUBLIC_BASE_PATH`, and puts upstream's own `withBasePath` around the icon and manifest URLs of the page metadata, which Next.js leaves without the base path. It also adds `/` to the matcher of upstream's middleware: Next.js puts the base path in front of the matcher, and without it the middleware skips the bare base path `/hindsight`, which then answers 404 instead of redirecting to the login.
 
-## Administration
-
-### Environment Variables
+### Configuration
 
 Every setting of Hindsight is an environment variable `HINDSIGHT_API_*`; the upstream [configuration reference] lists them. The ones a deployment sets:
 
@@ -66,19 +72,19 @@ Every setting of Hindsight is an environment variable `HINDSIGHT_API_*`; the ups
 | `HINDSIGHT_API_WORKER_ID` | *(container host name)* | Stable name of this worker |
 | `HINDSIGHT_API_PORT` | `8888` | Port of the API |
 
-### Keys From Files
+### Keys from files
 
 For every variable `HINDSIGHT_*_FILE`, the start reads the file and sets `HINDSIGHT_*` for Hindsight alone; the file variable itself is removed. A variable set both ways stops the start with an error that names it, and so does a file that is missing or empty.
 
 ### Volume
 
-- `/data` — the embedded PostgreSQL with every memory bank. Persist it; it is the whole state of the service. On its first start PostgreSQL unpacks itself into this volume and creates the database, which takes a minute.
+`/data` contains the embedded PostgreSQL database and every memory bank. Persist this volume to keep the service's state. On first startup, PostgreSQL unpacks itself into the volume and creates the database, which takes about a minute.
 
 The container runs as `somebody` of [mwaeckerlin/ubuntu-scratch], uid 100, gid 1000, member of the group `shared-access` (gid 500); the volume must be writable for it. PostgreSQL needs about 30 seconds to write its checkpoint when the container stops, so give the service `stop_grace_period: 30s`.
 
-## Security
+### Security
 
-- **No key in the environment:** keys reach the container as Docker secret files and are read by the start, so `docker inspect` and the stack file show a path, never a key. The end-to-end test checks the environment of the running container for the key.
+- With the Docker secrets configuration above, `docker inspect` and the stack file show secret paths. The startup program reads their values for the application process. The end-to-end test checks that the configured container environment contains no key.
 - **Authentication on every request, optional:** with a tenant key, the API and every MCP endpoint refuse a request without the key or with a wrong one. Without a key the API runs open, and every client that reaches port 8888 reads and writes every memory bank. Run it without a key only where the network itself decides who reaches the service, such as a Swarm overlay network of its own, encrypted, that only the agents and their gateways join; everywhere else set the key.
 - **Control plane login, optional:** with an access key, every page and every route of the control plane asks for it first. Whoever passes it reads and changes every memory bank with the tenant key of the control plane. Run it without an access key only behind a reverse proxy that asks for a login of its own, such as Traefik with Authentik, and never publish port 9999 directly.
 - **One shell, for PostgreSQL:** the image carries no bash, busybox, perl or package manager. Its only shell is dash as `/bin/sh`, because the embedded PostgreSQL starts its own programs through it (`initdb`, `pg_ctl`); without it the service does not start. A PostgreSQL in a container of its own would need the same shell there, and would keep the API container free of it; the embedded one keeps the service in one container. For the same database the image carries `kill` and `ps`, with which pg0 checks and stops its server.
