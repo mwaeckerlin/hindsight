@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-12-01 **1.0.11**
+    - A push cancels the running pipeline of an earlier commit of the same branch
+
 - 2026-12-01 **1.0.10**
     - The image carries the models that the installed release loads by default: the build reads `DEFAULT_EMBEDDINGS_LOCAL_MODEL` and `DEFAULT_RERANKER_LOCAL_MODEL` from the release, so the reranker `hindsight-ai/hs-rerank-1` of release 1.3.0 is in the image and the service starts without internet access again; the two models were named in the Dockerfile before, and the reranker `ms-marco-MiniLM-L-6-v2` no longer matched
 
