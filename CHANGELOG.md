@@ -1,5 +1,9 @@
 # Changelog
 
+- 2026-12-01 **1.0.8**
+    - The end-to-end run keeps its stack when it cannot read the owner labels of the containers: a failed listing no longer counts as «no foreign container»
+    - The browser image of the end-to-end test installs `libatomic1`, which Playwright's driver needs and `python:slim` no longer carries, so the image builds again on both architectures
+
 - 2026-12-01 **1.0.7**
     - Each end-to-end run owns its compose project, its images of the proxy, the browser and the check and an owner label, removes only containers that carry its owner, and labels its containers for the machine queue, so a second checkout or a concurrent run keeps its containers, volumes and images
 
