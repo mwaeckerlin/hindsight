@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-12-01 **1.0.13**
+    - The end-to-end run tags the built images `mwaeckerlin/hindsight` and `mwaeckerlin/hindsight:control-plane` under tags of its own before it starts, and the stack uses those tags, so a build of another checkout that moves the shared tags does not change the images under test
+
 - 2026-12-01 **1.0.12**
     - A push never cancels a run that a person started by hand
 

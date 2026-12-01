@@ -13,7 +13,8 @@ x-labels: &labels
 services:
   hindsight:
     labels: *labels
-    image: mwaeckerlin/hindsight
+    image: ${E2E_APP_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     environment:
       HINDSIGHT_API_WORKER_ID: hindsight
       # the mock LLM derives facts from the stored text, no LLM needed
@@ -32,7 +33,8 @@ services:
   # the same image without a key: it runs open, for a network isolated otherwise
   hindsight-open:
     labels: *labels
-    image: mwaeckerlin/hindsight
+    image: ${E2E_APP_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     environment:
       HINDSIGHT_API_WORKER_ID: hindsight-open
       HINDSIGHT_API_LLM_PROVIDER: mock
@@ -43,7 +45,8 @@ services:
   # the web interface in front of the service with the key, behind its own login
   control-plane:
     labels: *labels
-    image: mwaeckerlin/hindsight:control-plane
+    image: ${E2E_CONTROL_PLANE_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     environment:
       HINDSIGHT_CP_DATAPLANE_API_URL: http://hindsight:8888
       HINDSIGHT_CP_DATAPLANE_API_KEY_FILE: /run/secrets/tenant_key
@@ -57,7 +60,8 @@ services:
   # the web interface without a login, in front of the open service
   control-plane-open:
     labels: *labels
-    image: mwaeckerlin/hindsight:control-plane
+    image: ${E2E_CONTROL_PLANE_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     environment:
       HINDSIGHT_CP_DATAPLANE_API_URL: http://hindsight-open:8888
     networks:
@@ -66,7 +70,8 @@ services:
   # the web interface below the base path the image is built for, behind its login
   control-plane-base-path:
     labels: *labels
-    image: mwaeckerlin/hindsight:control-plane
+    image: ${E2E_CONTROL_PLANE_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     environment:
       HINDSIGHT_BASE_PATH: /hindsight
       HINDSIGHT_CP_DATAPLANE_API_URL: http://hindsight:8888

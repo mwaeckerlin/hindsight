@@ -18,7 +18,7 @@ FAIL=0
 # every run owns its compose project, its images and its owner label, so another
 # checkout or run is neither stopped nor deprived of its volumes and images
 export E2E_OWNER="hindsight-e2e-$$-$(date +%s)"
-export COMPOSE_PROJECT_NAME="${E2E_OWNER}" E2E_PROXY_IMAGE="${E2E_OWNER}-proxy" E2E_BROWSER_IMAGE="${E2E_OWNER}-browser" E2E_CHECK_IMAGE="${E2E_OWNER}-check"
+export COMPOSE_PROJECT_NAME="${E2E_OWNER}" E2E_PROXY_IMAGE="${E2E_OWNER}-proxy" E2E_BROWSER_IMAGE="${E2E_OWNER}-browser" E2E_CHECK_IMAGE="${E2E_OWNER}-check" E2E_APP_IMAGE="${E2E_OWNER}-app" E2E_CONTROL_PLANE_IMAGE="${E2E_OWNER}-control-plane"
 
 # no container of the project carries another owner label; a failed listing
 # proves nothing, so it counts as not owned and the resources stay
@@ -32,10 +32,15 @@ owned() {
 cleanup() {
     owned || { echo "the project ${COMPOSE_PROJECT_NAME} holds a container of another owner and stays"; return 1; }
     "${COMPOSE[@]}" down -v --remove-orphans > /dev/null 2>&1
-    docker image rm "${E2E_PROXY_IMAGE}" "${E2E_BROWSER_IMAGE}" "${E2E_CHECK_IMAGE}" > /dev/null 2>&1 || true
+    docker image rm "${E2E_PROXY_IMAGE}" "${E2E_BROWSER_IMAGE}" "${E2E_CHECK_IMAGE}" "${E2E_APP_IMAGE}" "${E2E_CONTROL_PLANE_IMAGE}" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
 owned || exit 1
+
+# the images under test: the run holds them under tags of its own from here on, so
+# a build of another checkout that moves the shared tags does not change what runs
+docker tag mwaeckerlin/hindsight "${E2E_APP_IMAGE}" && docker tag mwaeckerlin/hindsight:control-plane "${E2E_CONTROL_PLANE_IMAGE}" \
+    || { echo "FAIL  the images mwaeckerlin/hindsight and :control-plane are not built, run npm run build"; exit 1; }
 
 wait_healthy() {
     local service="${1:-hindsight}" id
