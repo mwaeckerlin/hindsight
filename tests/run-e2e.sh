@@ -24,12 +24,8 @@ export COMPOSE_PROJECT_NAME="${E2E_OWNER}" E2E_PROXY_IMAGE="${E2E_OWNER}-proxy" 
 # every container of the project carries this run's owner; a failed listing and a
 # container without an owner count as not owned, and the resources stay
 owned() { owned_by hindsight.e2e-owner "${E2E_OWNER}"; }
-cleanup() {
-    owned || { echo "the project ${COMPOSE_PROJECT_NAME} holds a container of another owner and stays"; return 1; }
-    "${COMPOSE[@]}" down -v --remove-orphans > /dev/null 2>&1
-    docker image rm "${E2E_PROXY_IMAGE}" "${E2E_BROWSER_IMAGE}" "${E2E_CHECK_IMAGE}" "${E2E_APP_IMAGE}" "${E2E_CONTROL_PLANE_IMAGE}" > /dev/null 2>&1 || true
-}
-trap cleanup EXIT
+stack_down() { "${COMPOSE[@]}" down -v --remove-orphans > /dev/null 2>&1; }
+trap 'finish hindsight.e2e-owner "${E2E_OWNER}" "${E2E_PROXY_IMAGE}" "${E2E_BROWSER_IMAGE}" "${E2E_CHECK_IMAGE}" "${E2E_APP_IMAGE}" "${E2E_CONTROL_PLANE_IMAGE}"' EXIT
 owned || exit 1
 
 # the images under test: the run holds them under tags of its own from here on, so
