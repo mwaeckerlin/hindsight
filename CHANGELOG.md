@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-12-01 **1.0.16**
+    - The end-to-end run builds the images under test itself: the build of the test stack gives them the tags of the run and the product tags `mwaeckerlin/hindsight` and `mwaeckerlin/hindsight:control-plane` at once, and every service uses the tags of the run, so the images that run are the images of that build and the pipeline publishes them; the retagging of the shared tags at the start of the run of 1.0.13 is gone
+
 - 2026-12-01 **1.0.15**
     - A failed `compose down` fails the cleanup of the end-to-end run and its exit status: the images stay and no later command masks the failure; `npm run test:owned` covers a failed down, an unowned stack and an unreadable listing, and runs in `npm test`
 

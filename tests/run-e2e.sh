@@ -5,7 +5,7 @@
 # the control plane in front of it, with and without its login, at the root
 # and below the base path /hindsight behind Traefik, in Chromium.
 #
-# Usage: tests/run-e2e.sh   (after `npm run build`)
+# Usage: tests/run-e2e.sh   (builds the images under test itself, from the cache of `npm run build`)
 
 set -uo pipefail
 source "$(dirname "$0")/owned.sh"
@@ -28,11 +28,6 @@ stack_down() { "${COMPOSE[@]}" down -v --remove-orphans > /dev/null 2>&1; }
 trap 'finish hindsight.e2e-owner "${E2E_OWNER}" "${E2E_PROXY_IMAGE}" "${E2E_BROWSER_IMAGE}" "${E2E_CHECK_IMAGE}" "${E2E_APP_IMAGE}" "${E2E_CONTROL_PLANE_IMAGE}"' EXIT
 owned || exit 1
 
-# the images under test: the run holds them under tags of its own from here on, so
-# a build of another checkout that moves the shared tags does not change what runs
-docker tag mwaeckerlin/hindsight "${E2E_APP_IMAGE}" && docker tag mwaeckerlin/hindsight:control-plane "${E2E_CONTROL_PLANE_IMAGE}" \
-    || { echo "FAIL  the images mwaeckerlin/hindsight and :control-plane are not built, run npm run build"; exit 1; }
-
 wait_healthy() {
     local service="${1:-hindsight}" id
     id=$("${COMPOSE[@]}" ps -q "${service}")
@@ -49,7 +44,7 @@ wait_healthy() {
 }
 
 echo "==> Hindsight end to end"
-"${COMPOSE[@]}" build check proxy browser || exit 1
+"${COMPOSE[@]}" build hindsight control-plane check proxy browser || exit 1
 "${COMPOSE[@]}" up -d hindsight || exit 1
 wait_healthy || exit 1
 echo "  PASS  hindsight_becomes_healthy_without_internet"

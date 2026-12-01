@@ -11,10 +11,17 @@ x-labels: &labels
   hindsight.e2e-owner: ${E2E_OWNER:?run the stack through tests/run-e2e.sh}
 
 services:
+  # the images under test: these builds give them the tags of the run, and the
+  # product names as well, so the pipeline publishes the images that were tested;
+  # the other services use the tags of the run
   hindsight:
     labels: *labels
     image: ${E2E_APP_IMAGE:?run the stack through tests/run-e2e.sh}
-    pull_policy: never
+    build:
+      context: ../..
+      target: api
+      tags:
+        - mwaeckerlin/hindsight
     environment:
       HINDSIGHT_API_WORKER_ID: hindsight
       # the mock LLM derives facts from the stored text, no LLM needed
@@ -46,7 +53,11 @@ services:
   control-plane:
     labels: *labels
     image: ${E2E_CONTROL_PLANE_IMAGE:?run the stack through tests/run-e2e.sh}
-    pull_policy: never
+    build:
+      context: ../..
+      target: control-plane
+      tags:
+        - mwaeckerlin/hindsight:control-plane
     environment:
       HINDSIGHT_CP_DATAPLANE_API_URL: http://hindsight:8888
       HINDSIGHT_CP_DATAPLANE_API_KEY_FILE: /run/secrets/tenant_key
