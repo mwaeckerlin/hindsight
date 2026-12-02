@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-12-01 **1.0.17**
+    - `npm test` no longer builds the images with `npm run build` before the image contract, which checks the images of the build; the extra build resolved the parent images again and could build the whole image a second time in the pipeline
+
 - 2026-12-01 **1.0.16**
     - The end-to-end run builds the images under test itself: the build of the test stack gives them the tags of the run and the product tags `mwaeckerlin/hindsight` and `mwaeckerlin/hindsight:control-plane` at once, and every service uses the tags of the run, so the images that run are the images of that build and the pipeline publishes them; the retagging of the shared tags at the start of the run of 1.0.13 is gone
 

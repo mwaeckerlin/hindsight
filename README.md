@@ -96,7 +96,7 @@ The container runs as `somebody` of [mwaeckerlin/ubuntu-scratch], uid 100, gid 1
 npm test
 ```
 
-`npm test` runs the docs contract, the unit tests of the start, the image contract, and the end-to-end test in [tests/e2e](tests/e2e): the image on a network without internet access with a mock LLM, retain and recall with the key, refusal without and with a wrong key, the MCP endpoint, the memory after a restart, the key missing from the container environment, the control plane with and without its login, and in Chromium the control plane below `/hindsight` behind Traefik without `StripPrefix` and at the root. The image is published for `linux/amd64` and `linux/arm64` by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
+The image contract does not build the images; it checks the images of the last `npm run build`. `npm test` runs the docs contract, the unit tests of the start, the image contract, and the end-to-end test in [tests/e2e](tests/e2e): the image on a network without internet access with a mock LLM, retain and recall with the key, refusal without and with a wrong key, the MCP endpoint, the memory after a restart, the key missing from the container environment, the control plane with and without its login, and in Chromium the control plane below `/hindsight` behind Traefik without `StripPrefix` and at the root. The image is published for `linux/amd64` and `linux/arm64` by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
 
 ## Licence
 
